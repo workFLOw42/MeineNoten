@@ -10,7 +10,8 @@ const MAX_CANVAS_PIXELS = 12_000_000;
 
 export async function loadPdfDocument(file: File | ArrayBuffer): Promise<pdfjsLib.PDFDocumentProxy> {
   const data = file instanceof File ? await file.arrayBuffer() : file;
-  const loadingTask = pdfjsLib.getDocument({ data });
+  // isEvalSupported: false schließt CVE-2024-4367 (JS-Ausführung über präparierte Schriften im PDF)
+  const loadingTask = pdfjsLib.getDocument({ data, isEvalSupported: false });
   return await loadingTask.promise;
 }
 
