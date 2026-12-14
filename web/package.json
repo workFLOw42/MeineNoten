@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "jszip": "^3.10.1",
-    "opensheetmusicdisplay": "^1.8.8",
-    "pdfjs-dist": "^3.11.174",
+    "opensheetmusicdisplay": "^3.0.0",
+    "pdfjs-dist": "^6.5.438",
     "svelte": "^5.1.0"
   },
   "devDependencies": {
