@@ -1,7 +1,10 @@
 /// <reference types="vite/client" />
-import * as pdfjsLib from 'pdfjs-dist';
+// Legacy-Build: der normale Build von PDF.js ≥ 6 nutzt ungeschützt brandneue APIs
+// (z. B. Map.getOrInsertComputed) und zeigt auf älteren iPads/iPhones gar nichts an;
+// der Legacy-Build bringt dafür Polyfills mit.
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 // Worker wird von Vite mitgebaut und lokal ausgeliefert (kein CDN → funktioniert offline)
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
+import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -10,8 +13,9 @@ const MAX_CANVAS_PIXELS = 12_000_000;
 
 export async function loadPdfDocument(file: File | ArrayBuffer): Promise<pdfjsLib.PDFDocumentProxy> {
   const data = file instanceof File ? await file.arrayBuffer() : file;
-  // isEvalSupported: false schließt CVE-2024-4367 (JS-Ausführung über präparierte Schriften im PDF)
-  const loadingTask = pdfjsLib.getDocument({ data, isEvalSupported: false });
+  // Seit PDF.js 5 werden Schriften ohne eval gezeichnet – CVE-2024-4367 ist damit grundsätzlich
+  // ausgeschlossen, die frühere Schutzoption isEvalSupported gibt es nicht mehr.
+  const loadingTask = pdfjsLib.getDocument({ data });
   return await loadingTask.promise;
 }
 
@@ -54,7 +58,9 @@ export async function renderPdfPageFitted(
   bctx.fillStyle = '#FFFFFF';
   bctx.fillRect(0, 0, buffer.width, buffer.height);
 
-  const task = page.render({ canvasContext: bctx, viewport });
+  // PDF.js ≥ 5: canvas statt canvasContext übergeben (liefert denselben 2d-Kontext, der weiße
+  // Hintergrund von oben bleibt also erhalten)
+  const task = page.render({ canvas: buffer, viewport });
   runningTasks.set(canvas, task);
   try {
     await task.promise;
