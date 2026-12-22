@@ -77,9 +77,44 @@ Wer digitale Noten hat, bekommt scharfe Vektordarstellung. Wer Scans hat, behäl
 Gemeindegesang ist akustisch keine Testumgebung. Ein Fehlauslöser mitten im Lied wäre
 schlimmer als gar keine Automatik. Zukunftsvision, nicht eingeplant.
 
-**Ungenutzte Datenfelder.** `bpm`, `timeSignature` und `totalBars` werden gespeichert,
-aber nirgends verwendet. Entweder daraus ein einfaches Metronom bauen oder die Felder
-entfernen – Entscheidung steht aus.
+**Ungenutzte Datenfelder → Tempo und Taktart anzeigen (als Nächstes).** `bpm`,
+`timeSignature` und `totalBars` werden gespeichert, aber nirgends verwendet (Android:
+nur im Dialog *Lied bearbeiten*; Web: nur BPM editierbar). Entschieden:
+
+- **Anzeige:** Tempo und Taktart erscheinen im Liedwechsel-Banner bzw. klein in der
+  Statusleiste, z. B. `♩ = 96 · 3/4`. **Nicht befüllt = nichts anzeigen.**
+- **Haken Standardwert:** `bpm` steht heute auf 120 als Default und wird dann gar nicht
+  ins JSON geschrieben – „nie gesetzt“ und „bewusst 120“ sind nicht unterscheidbar.
+  Lösung offen: Default auf 0 (= kein Tempo) umstellen; alte Einträge mit genau 120
+  als „nicht gesetzt“ behandeln. Gilt genauso für `timeSignature` (Default `"4/4"`).
+  Web-`serialization.ts` (`num(raw?.bpm, 120)`, `toInt(…, 120, 1)`) und
+  `format/BACKUP_FORMAT.md` müssen mitziehen, Format-Version bleibt 1.
+- **MusicXML auslesen:** Beim Import (`SongRepository.importSong` / `attachFile`)
+  aus der Datei übernehmen, was drinsteht – Titel (`work-title`/`movement-title`),
+  Komponist/Texter (`creator`), Tempo (`metronome/per-minute` oder
+  `sound tempo`), Taktart (`time/beats`/`beat-type`), Taktzahl (Anzahl `measure`).
+  Nur leere Felder füllen, Eingaben des Nutzers nie überschreiben. Gilt auch für `.mxl`
+  (ZIP, Entpacken wie in `MusicXmlView.extractFromMxl`).
+- **Testdatei:** Eine mehrseitige MusicXML-Datei nach `format/samples/` legen (Vorbild:
+  `Test_Alle_meine_Entchen.musicxml`), mit Tempo, Taktart, Taktartwechsel, mehreren
+  Strophen, Akkorden und `<rights>©2026 workFLOw42</rights>`.
+- **Später (Stufe 2):** stiller Einzähler (Randblitz im Tempo, betonte Eins nach
+  Taktart, endet nach 1–2 Takten) und Tap-Tempo im Bearbeiten-Dialog.
+- **Verworfen:** automatisches Umblättern nach Tempo. `totalBars` für die
+  Setlist-Dauer ist fraglich – eher ein direktes Feld „Dauer“.
+
+**Build-Stand (Gradle 9.9.3, AGP 9.5.3).** Baut fehlerfrei. Die 15 Warnungen
+„`Configuration.setVisible(boolean)` deprecated, entfällt in Gradle 11“ kommen aus dem
+AGP selbst (`com.android.internal.application`), nicht aus unseren Build-Skripten –
+nichts zu tun, verschwindet mit einem späteren AGP-Update. Noch ungeprüft: die Web-App
+nach dem Sprung auf OSMD 3 / PDF.js 6 (Android hat eine eigene OSMD-Kopie in
+`assets/osmd/` und ist nicht betroffen).
+
+**Versions- und Urheberzeile.** Einstellungen und Startbildschirm zeigen dieselben zwei
+Zeilen aus `ui/components/VersionFooter.kt`: `Version 1.6.6 (18)` (aus
+`app/version.properties`, enthält schon die Nummer des *nächsten* Builds; zuletzt
+signiert: 1.6.5 / 17) und `by workFLOw42 · ©2026` (`settings_by`, nur in
+`values/strings.xml`, nicht übersetzbar).
 
 **Eigene Kompositionen** (Abschnitt 5a) sind noch nicht ausgearbeitet.
 
